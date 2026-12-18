@@ -28,6 +28,8 @@ def fake_project(tmp_path_factory):
     rng = np.random.default_rng(0)
     rows, lesion = [], 0
     for p in range(90):                              # 90 patients
+        if p == 45:
+            lesion = 0  # like PAD-UFES-20: lesion_id numbers restart, so they repeat across patients
         label = config.CLASS_NAMES[p % config.NUM_CLASSES]
         for _ in range(1 + p % 2):                   # 1-2 lesions per patient
             lesion += 1
@@ -55,6 +57,20 @@ def test_splits_have_no_patient_leakage(fake_project):
     prep.assert_no_leakage(splits)
     assert sum(len(d) for d in splits.values()) == len(pd.read_csv(fake_project["raw"] / "metadata.csv"))
     assert all(len(d) > 0 for d in splits.values())
+
+
+def test_leakage_check_uses_patient_lesion_pairs():
+    def part(rows):
+        return pd.DataFrame(rows, columns=["patient_id", "lesion_id"])
+
+    # Same lesion_id number on two different patients: different lesions, no leakage
+    prep.assert_no_leakage({"train": part([("PAT_1", 7)]), "val": part([("PAT_2", 7)])})
+    # Same patient in two splits: leakage
+    with pytest.raises(AssertionError, match="patient_id"):
+        prep.assert_no_leakage({"train": part([("PAT_1", 7)]), "val": part([("PAT_1", 8)])})
+    # Same (patient, lesion) in two splits is caught too
+    with pytest.raises(AssertionError):
+        prep.assert_no_leakage({"train": part([("PAT_3", 1)]), "test": part([("PAT_3", 1)])})
 
 
 def test_augmentation_only_on_training(fake_project):

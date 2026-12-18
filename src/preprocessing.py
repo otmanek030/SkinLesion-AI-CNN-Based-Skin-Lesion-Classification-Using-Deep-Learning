@@ -112,6 +112,19 @@ def load_metadata(raw_dir: Path = config.RAW_DIR) -> pd.DataFrame:
     return df.reset_index(drop=True)
 
 
+def lesion_keys(df: pd.DataFrame) -> pd.Series:
+    """Unique lesion identifier: ``"<patient_id>/<lesion_id>"``.
+
+    ``lesion_id`` alone is not unique in PAD-UFES-20: the official metadata.csv
+    has 1,641 distinct ``lesion_id`` values but 1,891 distinct
+    (``patient_id``, ``lesion_id``) pairs, and 250 ``lesion_id`` values are used
+    by two different patients, usually with different diagnoses and ages, i.e.
+    different lesions. Comparing ``lesion_id`` alone would treat those
+    unrelated lesions as the same one.
+    """
+    return df[config.PATIENT_COLUMN].astype(str) + "/" + df[config.LESION_COLUMN].astype(str)
+
+
 def verify_dataset(df: pd.DataFrame) -> dict:
     """Compare the local copy with the figures published in the dataset paper.
 
@@ -123,6 +136,7 @@ def verify_dataset(df: pd.DataFrame) -> dict:
         "images": int(len(df)),
         "patients": int(df[config.PATIENT_COLUMN].nunique()),
         "lesions": int(df[config.LESION_COLUMN].nunique()),
+        "patient_lesion_pairs": int(lesion_keys(df).nunique()),
         "class_counts": {k: int(v) for k, v in counts.items()},
     }
     expected = {
@@ -137,6 +151,8 @@ def verify_dataset(df: pd.DataFrame) -> dict:
     for key in ("images", "patients", "lesions"):
         flag = "OK" if report[key] == expected[key] else "MISMATCH"
         print(f"  {key:<9} local={report[key]:>5}  paper={expected[key]:>5}  {flag}")
+    print(f"  distinct (patient_id, lesion_id) pairs: {report['patient_lesion_pairs']} "
+          "(lesion_id numbers are reused across patients; the split uses the pairs)")
     for cls in config.CLASS_NAMES:
         loc, exp = report["class_counts"][cls], expected["class_counts"][cls]
         print(f"  {cls:<9} local={loc:>5}  paper={exp:>5}  {'OK' if loc == exp else 'MISMATCH'}")
@@ -213,14 +229,22 @@ def split_by_patient(
 
 
 def assert_no_leakage(splits: dict[str, pd.DataFrame]) -> None:
-    """Raise if any patient or lesion is shared between two splits."""
+    """Raise if any patient or any lesion is shared between two splits.
+
+    Lesions are compared by (patient_id, lesion_id), because lesion_id numbers
+    are reused across patients (see ``lesion_keys``).
+    """
+    keys = {name: {config.PATIENT_COLUMN: set(part[config.PATIENT_COLUMN].astype(str)),
+                   "lesion (patient_id/lesion_id)": set(lesion_keys(part))}
+            for name, part in splits.items()}
     names = list(splits)
-    for col in (config.PATIENT_COLUMN, config.LESION_COLUMN):
+    for col in (config.PATIENT_COLUMN, "lesion (patient_id/lesion_id)"):
         for i, a in enumerate(names):
             for b in names[i + 1:]:
-                shared = set(splits[a][col]) & set(splits[b][col])
+                shared = keys[a][col] & keys[b][col]
                 if shared:
-                    raise AssertionError(f"{len(shared)} {col} values shared between {a} and {b}")
+                    examples = ", ".join(sorted(shared)[:5])
+                    raise AssertionError(f"{len(shared)} {col} values shared between {a} and {b}: {examples}")
 
 
 def save_splits(splits: dict[str, pd.DataFrame], out_dir: Path = config.SPLITS_DIR) -> None:
