@@ -1,0 +1,27 @@
+# Data: never commit the dataset (licence + size). Keep split CSVs.
+dataset/raw/*
+dataset/processed/*
+!dataset/raw/.gitkeep
+!dataset/processed/.gitkeep
+
+# Trained models are large; share them via release assets or Drive
+models/*.keras
+models/*.h5
+
+# Python / Jupyter
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+venv/
+.env
+.pytest_cache/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Colab results bundle
+skinlesion_trained_models.zip
