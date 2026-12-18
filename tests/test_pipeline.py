@@ -124,3 +124,13 @@ def test_invalid_uploads_rejected():
     Image.new("RGB", (20, 20)).save(tiny, format="PNG")
     with pytest.raises(InvalidImageError):
         validate_and_open(tiny.getvalue(), "a.png")
+
+
+def test_class_weights_softened_and_normalised():
+    labels = np.array([0] * 80 + [1] * 15 + [2] * 5)
+    w = prep.compute_class_weights(labels, power=0.5)
+    assert w[2] > w[1] > w[0]                                   # rarer class, larger weight
+    assert abs(np.mean([w[int(c)] for c in labels]) - 1.0) < 1e-6  # average weight per image is 1
+    full = prep.compute_class_weights(labels, power=1.0)
+    assert full[2] / full[0] > w[2] / w[0]                      # power < 1 softens the ratio
+    assert all(abs(v - 1.0) < 1e-6 for v in prep.compute_class_weights(labels, power=0.0).values())

@@ -110,7 +110,7 @@ Single image from the command line: `python -m src.inference path/to/image.jpg -
 
 The dataset is about 3.6 GB to download, so training can run entirely on a free Colab GPU and only the trained models (a few tens of MB) come back to the laptop.
 
-1. Open [`notebooks/05_colab_training.ipynb`](notebooks/05_colab_training.ipynb) in Colab: *File > Open notebook > GitHub*, paste this repository's URL and pick the notebook (or use the badge at the top of the notebook). Check that `REPO_BRANCH` in the first code cell names the branch you want (`main` once everything is merged).
+1. Open [`notebooks/05_colab_training.ipynb`](notebooks/05_colab_training.ipynb) in Colab: *File > Open notebook > GitHub*, paste this repository's URL and pick the notebook (or use the badge at the top of the notebook). `REPO_BRANCH` in the first code cell is `main`.
 2. *Runtime > Change runtime type > T4 GPU*, then *Runtime > Run all*.
 3. The notebook downloads PAD-UFES-20 from Mendeley Data (SHA-256 checked), verifies the counts against the paper, builds the patient-level split, trains the custom CNN and MobileNetV2, evaluates both on the test set and checks that the app's inference gives the same probabilities as the evaluation.
 4. At the end your browser downloads `skinlesion_trained_models.zip`. Extract it **at the project root** on the laptop: it fills `models/` (both `.keras` files, `class_labels.json`, `training_environment.json`), `reports/metrics/`, `reports/figures/` and `dataset/splits/`.
@@ -127,10 +127,11 @@ The other notebooks (01 to 04) also run on Colab: their first cell clones the re
 - **Preprocessing:** EXIF rotation fix, RGB, pad to square (no distortion), resize to 224x224. The same function (`src.preprocessing.load_and_resize`) is used for training and in the app.
 - **Normalisation inside the model:** `Rescaling` layers ([0,1] for the custom CNN, [-1,1] for MobileNetV2) are saved in the `.keras` file, so inference can't use the wrong scaling.
 - **Leakage-safe split:** `StratifiedGroupKFold` grouped by `patient_id`, about 70/15/15; no patient or lesion appears in two splits (checked automatically).
-- **Imbalance:** balanced class weights, macro F1 as the main metric, per-class recall reported, with malignant classes (BCC, MEL, SCC) shown separately.
+- **Imbalance:** softened class weights (square root of inverse class frequency), macro F1 as the main metric, per-class recall reported, with malignant classes (BCC, MEL, SCC) shown separately.
 - **Augmentation (training only):** flips, rotation, zoom, translation, brightness, contrast. No hue changes.
 - **Regularisation:** batch normalisation, dropout, L2, early stopping with best-weight restore, learning-rate reduction.
-- **Transfer learning:** MobileNetV2 (ImageNet) with a frozen base for the head, then fine-tuning of the top layers at a 100x lower learning rate.
+- **Transfer learning:** MobileNetV2 (ImageNet) with a frozen base for the head, then fine-tuning of the top layers at a 10x lower learning rate.
+- **Model selection:** early stopping, checkpointing and learning-rate reduction follow validation macro F1, not validation loss (with class weights, the unweighted validation loss rises early even while the model improves on the rare classes).
 
 ## Results
 

@@ -84,21 +84,35 @@ VAL_FRACTION = 0.15
 # --------------------------------------------------------------------------
 BATCH_SIZE = 32
 CUSTOM_CNN = {
-    "epochs": 60,
+    "epochs": 100,              # upper bound; early stopping decides
     "learning_rate": 1e-3,
-    "dropout": 0.4,
-    "l2": 1e-4,
+    "dropout": 0.3,
+    "l2": 5e-5,
 }
 MOBILENETV2 = {
     "head_epochs": 15,          # stage 1: frozen base, train new head
     "head_learning_rate": 1e-3,
-    "finetune_epochs": 25,      # stage 2: unfreeze the top of the base
-    "finetune_learning_rate": 1e-5,
+    "finetune_epochs": 40,      # stage 2: unfreeze the top of the base
+    "finetune_learning_rate": 1e-4,
     "finetune_from_layer": 100,  # layers before this index stay frozen
     "dropout": 0.3,
 }
-EARLY_STOPPING_PATIENCE = 8
-REDUCE_LR_PATIENCE = 4
+
+# Model selection. Validation *loss* is a poor guide here: training uses class
+# weights but validation loss is unweighted, so it rises as soon as the model
+# starts predicting the rare classes, and early stopping on it ends training
+# after a few epochs. The main metric of the project is macro F1, so early
+# stopping, checkpointing and learning-rate reduction follow validation macro F1.
+MONITOR = "val_macro_f1"
+MONITOR_MODE = "max"
+EARLY_STOPPING_PATIENCE = 15
+REDUCE_LR_PATIENCE = 5
+
+# Class weights = ("balanced" weight) ** CLASS_WEIGHT_POWER. 1.0 is the full
+# inverse-frequency weighting (melanoma, ~2% of images, would weigh ~16x more
+# than BCC), which makes training unstable; 0.5 (square root) still favours rare
+# classes but much more gently.
+CLASS_WEIGHT_POWER = 0.5
 
 MODEL_FILES = {
     "custom_cnn": MODELS_DIR / "custom_cnn.keras",
