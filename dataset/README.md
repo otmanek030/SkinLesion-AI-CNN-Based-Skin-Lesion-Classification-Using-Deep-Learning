@@ -29,6 +29,10 @@ These figures are checked automatically against your download by `python -m src.
 
 ## How to install it
 
+**Automatic:** `python -m src.download` downloads `metadata.csv` and the three image archives (about 3.6 GB) through Mendeley's public API, checks each file's SHA-256 hash and extracts them into `dataset/raw/`. On Google Colab, `notebooks/05_colab_training.ipynb` does this for you.
+
+**By hand:**
+
 1. Open https://data.mendeley.com/datasets/zr7vgbcyr2/1 and click **Download All**.
 2. Extract the archive (and any nested zip files of image parts) into `dataset/raw/`. Sub-folders are fine: the code searches `dataset/raw/` recursively for `metadata.csv` and every `.png`.
 3. From the project root run:

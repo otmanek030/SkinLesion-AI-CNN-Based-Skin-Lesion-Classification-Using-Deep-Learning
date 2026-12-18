@@ -22,9 +22,11 @@ Why this dataset, and how it compares with HAM10000 and ISIC: [`docs/phase1_spec
 │   ├── 01_dataset_exploration.ipynb
 │   ├── 02_preprocessing.ipynb
 │   ├── 03_custom_cnn.ipynb
-│   └── 04_transfer_learning.ipynb
+│   ├── 04_transfer_learning.ipynb
+│   └── 05_colab_training.ipynb   # whole pipeline on a Colab GPU
 ├── src/
 │   ├── config.py            # paths, classes, seed, hyperparameters
+│   ├── download.py          # PAD-UFES-20 download from Mendeley (SHA-256 checked)
 │   ├── preprocessing.py     # verification, resizing, patient-level split, tf.data, augmentation
 │   ├── model.py             # custom CNN and MobileNetV2 builders
 │   ├── train.py             # training script
@@ -67,7 +69,7 @@ pytest -q
 
 All commands run from the project root.
 
-**1. Get the data.** Download PAD-UFES-20 from Mendeley Data and extract everything into `dataset/raw/` (see [`dataset/README.md`](dataset/README.md)).
+**1. Get the data.** `python -m src.download` fetches PAD-UFES-20 from Mendeley Data into `dataset/raw/` (about 3.6 GB, hashes checked), or download it by hand (see [`dataset/README.md`](dataset/README.md)). Short on disk? Use the Colab notebook below instead.
 
 **2. Verify, preprocess and split.**
 
@@ -104,9 +106,21 @@ Single image from the command line: `python -m src.inference path/to/image.jpg -
 
 **Notebooks.** The four notebooks walk through the same steps with explanations and plots: `jupyter notebook notebooks/`.
 
-### Google Colab
+### Training on Google Colab (recommended if the dataset does not fit on your machine)
 
-Open a notebook from GitHub in Colab, set *Runtime > Change runtime type > GPU*, and run the first setup cell: it clones the repo and installs the requirements. Put the extracted dataset in your Google Drive and set `DRIVE_DATA` in the data cell.
+The dataset is about 3.6 GB to download, so training can run entirely on a free Colab GPU and only the trained models (a few tens of MB) come back to the laptop.
+
+1. Open [`notebooks/05_colab_training.ipynb`](notebooks/05_colab_training.ipynb) in Colab: *File > Open notebook > GitHub*, paste this repository's URL and pick the notebook (or use the badge at the top of the notebook). Check that `REPO_BRANCH` in the first code cell names the branch you want (`main` once everything is merged).
+2. *Runtime > Change runtime type > T4 GPU*, then *Runtime > Run all*.
+3. The notebook downloads PAD-UFES-20 from Mendeley Data (SHA-256 checked), verifies the counts against the paper, builds the patient-level split, trains the custom CNN and MobileNetV2, evaluates both on the test set and checks that the app's inference gives the same probabilities as the evaluation.
+4. At the end your browser downloads `skinlesion_trained_models.zip`. Extract it **at the project root** on the laptop: it fills `models/` (both `.keras` files, `class_labels.json`, `training_environment.json`), `reports/metrics/`, `reports/figures/` and `dataset/splits/`.
+5. Run the app as usual (`streamlit run app/app.py`, or the Docker command). Commit `dataset/splits/` so everyone uses the same split.
+
+Options in the notebook's first cell: `QUICK_TEST = True` trains 2 epochs per stage only, to check that everything works (those models are not results); `USE_DRIVE = True` caches the 224x224 images in Google Drive (~0.3 GB) so a new Colab session skips the download, and copies the results zip to Drive.
+
+The download step is also available on its own: `python -m src.download` (`--list` shows the files and sizes first).
+
+The other notebooks (01 to 04) also run on Colab: their first cell clones the repository.
 
 ## Methodology in brief
 
