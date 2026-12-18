@@ -6,7 +6,7 @@ Usage (from the project root, after ``python -m src.preprocessing all``):
     python -m src.train --model mobilenetv2
 
 Outputs:
-    models/<model>.keras                 best weights (lowest validation loss)
+    models/<model>.keras                 best weights (highest validation macro F1)
     models/class_labels.json             index -> class mapping, shared by the app
     reports/metrics/<model>_history.csv  per-epoch loss / accuracy / macro F1
     reports/figures/<model>_history.png  learning curves
@@ -44,16 +44,24 @@ def save_class_labels(path: Path = config.LABELS_PATH) -> None:
 
 def _callbacks(model_path: Path, log_path: Path,
                best_so_far: float | None = None) -> list[keras.callbacks.Callback]:
-    """``best_so_far`` stops stage 2 from overwriting a better stage-1 checkpoint."""
+    """Early stopping, LR reduction and checkpointing, all on ``config.MONITOR``.
+
+    ``best_so_far`` stops stage 2 from overwriting a better stage-1 checkpoint.
+    """
+    monitor, mode = config.MONITOR, config.MONITOR_MODE
     return [
-        keras.callbacks.EarlyStopping(monitor="val_loss", patience=config.EARLY_STOPPING_PATIENCE,
+        keras.callbacks.EarlyStopping(monitor=monitor, mode=mode, patience=config.EARLY_STOPPING_PATIENCE,
                                       restore_best_weights=True, verbose=1),
-        keras.callbacks.ReduceLROnPlateau(monitor="val_loss", factor=0.5,
+        keras.callbacks.ReduceLROnPlateau(monitor=monitor, mode=mode, factor=0.5,
                                           patience=config.REDUCE_LR_PATIENCE, min_lr=1e-7, verbose=1),
-        keras.callbacks.ModelCheckpoint(str(model_path), monitor="val_loss", save_best_only=True,
+        keras.callbacks.ModelCheckpoint(str(model_path), monitor=monitor, mode=mode, save_best_only=True,
                                         initial_value_threshold=best_so_far, verbose=1),
         keras.callbacks.CSVLogger(str(log_path), append=log_path.exists()),
     ]
+
+
+def _best(values: list[float]) -> float:
+    return max(values) if config.MONITOR_MODE == "max" else min(values)
 
 
 def plot_history(history: pd.DataFrame, title: str, out_path: Path) -> None:
@@ -130,7 +138,7 @@ def train(
         model.fit(train_ds, validation_data=val_ds, initial_epoch=start,
                   epochs=start + (epochs or hp["finetune_epochs"]),
                   class_weight=class_weight,
-                  callbacks=_callbacks(model_path, log_path, best_so_far=min(h1.history["val_loss"])))
+                  callbacks=_callbacks(model_path, log_path, best_so_far=_best(h1.history[config.MONITOR])))
 
     # Reload the checkpoint so the returned model is exactly the saved file.
     model = keras.models.load_model(model_path)

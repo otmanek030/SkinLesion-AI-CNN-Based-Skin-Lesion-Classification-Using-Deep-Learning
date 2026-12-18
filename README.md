@@ -127,10 +127,11 @@ The other notebooks (01 to 04) also run on Colab: their first cell clones the re
 - **Preprocessing:** EXIF rotation fix, RGB, pad to square (no distortion), resize to 224x224. The same function (`src.preprocessing.load_and_resize`) is used for training and in the app.
 - **Normalisation inside the model:** `Rescaling` layers ([0,1] for the custom CNN, [-1,1] for MobileNetV2) are saved in the `.keras` file, so inference can't use the wrong scaling.
 - **Leakage-safe split:** `StratifiedGroupKFold` grouped by `patient_id`, about 70/15/15; no patient or lesion appears in two splits (checked automatically).
-- **Imbalance:** balanced class weights, macro F1 as the main metric, per-class recall reported, with malignant classes (BCC, MEL, SCC) shown separately.
+- **Imbalance:** softened class weights (square root of inverse class frequency), macro F1 as the main metric, per-class recall reported, with malignant classes (BCC, MEL, SCC) shown separately.
 - **Augmentation (training only):** flips, rotation, zoom, translation, brightness, contrast. No hue changes.
 - **Regularisation:** batch normalisation, dropout, L2, early stopping with best-weight restore, learning-rate reduction.
-- **Transfer learning:** MobileNetV2 (ImageNet) with a frozen base for the head, then fine-tuning of the top layers at a 100x lower learning rate.
+- **Transfer learning:** MobileNetV2 (ImageNet) with a frozen base for the head, then fine-tuning of the top layers at a 10x lower learning rate.
+- **Model selection:** early stopping, checkpointing and learning-rate reduction follow validation macro F1, not validation loss (with class weights, the unweighted validation loss rises early even while the model improves on the rare classes).
 
 ## Results
 

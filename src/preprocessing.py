@@ -293,11 +293,11 @@ def build_augmenter():
     return keras.Sequential(
         [
             keras.layers.RandomFlip("horizontal_and_vertical"),
-            keras.layers.RandomRotation(0.15, fill_mode="constant"),
-            keras.layers.RandomZoom(0.15, fill_mode="constant"),
-            keras.layers.RandomTranslation(0.08, 0.08, fill_mode="constant"),
-            keras.layers.RandomBrightness(0.15, value_range=(0, 255)),
-            keras.layers.RandomContrast(0.15),
+            keras.layers.RandomRotation(0.1, fill_mode="constant"),
+            keras.layers.RandomZoom(0.1, fill_mode="constant"),
+            keras.layers.RandomTranslation(0.05, 0.05, fill_mode="constant"),
+            keras.layers.RandomBrightness(0.1, value_range=(0, 255)),
+            keras.layers.RandomContrast(0.1),
         ],
         name="augmentation",
     )
@@ -322,9 +322,11 @@ def make_dataset(df: pd.DataFrame, training: bool, batch_size: int = config.BATC
         return tf.cast(img, tf.float32), label
 
     ds = tf.data.Dataset.from_tensor_slices((paths, labels))
+    # Decode each PNG once and keep it in memory (about 150 KB per image, so
+    # ~250 MB for the training split); later epochs skip disk reads and decoding.
+    ds = ds.map(_load, num_parallel_calls=tf.data.AUTOTUNE).cache()
     if training:
         ds = ds.shuffle(len(df), seed=seed, reshuffle_each_iteration=True)
-    ds = ds.map(_load, num_parallel_calls=tf.data.AUTOTUNE)
     ds = ds.batch(batch_size)
     if training:
         augmenter = build_augmenter()
@@ -333,14 +335,22 @@ def make_dataset(df: pd.DataFrame, training: bool, batch_size: int = config.BATC
     return ds.prefetch(tf.data.AUTOTUNE)
 
 
-def compute_class_weights(labels: Iterable[int]) -> dict[int, float]:
-    """'Balanced' class weights: rare classes (e.g. MEL) weigh more in the loss."""
+def compute_class_weights(labels: Iterable[int], power: float = config.CLASS_WEIGHT_POWER) -> dict[int, float]:
+    """Class weights so rare classes (e.g. MEL) weigh more in the loss.
+
+    Starts from scikit-learn's "balanced" weights (inverse class frequency),
+    softens them with ``power`` (1.0 = fully balanced, 0.5 = square root,
+    0 = no weighting), then rescales them so the average weight per training
+    image is 1, which keeps the loss on its usual scale.
+    """
     from sklearn.utils.class_weight import compute_class_weight
 
     labels = np.asarray(list(labels))
     classes = np.arange(config.NUM_CLASSES)
     present = np.unique(labels)
-    weights = compute_class_weight("balanced", classes=present, y=labels)
+    weights = compute_class_weight("balanced", classes=present, y=labels) ** power
+    counts = np.array([(labels == c).sum() for c in present])
+    weights = weights * len(labels) / float((weights * counts).sum())
     out = {int(c): 1.0 for c in classes}
     out.update({int(c): float(w) for c, w in zip(present, weights)})
     return out
