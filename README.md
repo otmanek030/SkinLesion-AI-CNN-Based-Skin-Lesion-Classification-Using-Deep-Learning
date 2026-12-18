@@ -110,7 +110,7 @@ Single image from the command line: `python -m src.inference path/to/image.jpg -
 
 The dataset is about 3.6 GB to download, so training can run entirely on a free Colab GPU and only the trained models (a few tens of MB) come back to the laptop.
 
-1. Open [`notebooks/05_colab_training.ipynb`](notebooks/05_colab_training.ipynb) in Colab: *File > Open notebook > GitHub*, paste this repository's URL and pick the notebook (or use the badge at the top of the notebook). Check that `REPO_BRANCH` in the first code cell names the branch you want (`main` once everything is merged).
+1. Open [`notebooks/05_colab_training.ipynb`](notebooks/05_colab_training.ipynb) in Colab: *File > Open notebook > GitHub*, paste this repository's URL and pick the notebook (or use the badge at the top of the notebook). `REPO_BRANCH` in the first code cell is `main`.
 2. *Runtime > Change runtime type > T4 GPU*, then *Runtime > Run all*.
 3. The notebook downloads PAD-UFES-20 from Mendeley Data (SHA-256 checked), verifies the counts against the paper, builds the patient-level split, trains the custom CNN and MobileNetV2, evaluates both on the test set and checks that the app's inference gives the same probabilities as the evaluation.
 4. At the end your browser downloads `skinlesion_trained_models.zip`. Extract it **at the project root** on the laptop: it fills `models/` (both `.keras` files, `class_labels.json`, `training_environment.json`), `reports/metrics/`, `reports/figures/` and `dataset/splits/`.
