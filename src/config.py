@@ -39,6 +39,9 @@ METADATA_FILENAME = "metadata.csv"
 LABEL_COLUMN = "diagnostic"
 PATIENT_COLUMN = "patient_id"
 LESION_COLUMN = "lesion_id"
+# In PAD-UFES-20, lesion_id numbers are NOT unique across patients (the same
+# number is reused for unrelated lesions of different patients), so a lesion
+# is identified by the pair (patient_id, lesion_id). See lesion_keys().
 IMAGE_COLUMN = "img_id"
 
 # Fixed, alphabetical class order. The index of each class in this list is the

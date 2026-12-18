@@ -24,7 +24,7 @@
 | Seborrheic keratosis | SEK | 235 | 6.4% |
 | **Total** | | **2,298** | 58.4% |
 
-1,373 patients and 1,641 lesions. `metadata.csv` has 26 columns, including `patient_id`, `lesion_id`, `img_id`, `biopsed` and the label column `diagnostic`.
+1,373 patients and 1,641 lesions. Note: the 1,641 is the number of distinct `lesion_id` values, but `lesion_id` numbers are **reused across patients** (250 of them belong to two unrelated patients), so the official `metadata.csv` contains 1,891 distinct (`patient_id`, `lesion_id`) pairs. The code always identifies a lesion by that pair. `metadata.csv` has 26 columns, including `patient_id`, `lesion_id`, `img_id`, `biopsed` and the label column `diagnostic`.
 These figures are checked automatically against your download by `python -m src.preprocessing verify`; the results of that check on the real files are what the project reports.
 
 ## How to install it
