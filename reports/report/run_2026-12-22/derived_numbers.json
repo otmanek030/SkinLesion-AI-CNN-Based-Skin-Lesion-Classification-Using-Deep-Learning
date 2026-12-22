@@ -1,0 +1,431 @@
+{
+  "data": {
+    "splits": {
+      "train": {
+        "patients": 978,
+        "lesions": 1336,
+        "images": 1632
+      },
+      "val": {
+        "patients": 198,
+        "lesions": 269,
+        "images": 308
+      },
+      "test": {
+        "patients": 197,
+        "lesions": 286,
+        "images": 358
+      }
+    },
+    "shared_between_splits": {
+      "patients": 0,
+      "lesions": 0,
+      "images": 0
+    },
+    "class_weights": {
+      "ACK": 0.7775030125726524,
+      "BCC": 0.7406850717694109,
+      "MEL": 2.9832439247149956,
+      "NEV": 1.3851020743564697,
+      "SCC": 1.5074067613252529,
+      "SEK": 1.3569548297070526
+    },
+    "images_per_patient": {
+      "mean": 1.6737072104879824,
+      "max": 10,
+      "patients_with_one_image": 829
+    },
+    "distinct_lesion_ids": 1641,
+    "test_patients_per_class": {
+      "ACK": 71,
+      "BCC": 74,
+      "MEL": 5,
+      "NEV": 30,
+      "SCC": 20,
+      "SEK": 26
+    },
+    "test_lesions_per_class": {
+      "ACK": 89,
+      "BCC": 107,
+      "MEL": 5,
+      "NEV": 34,
+      "SCC": 23,
+      "SEK": 28
+    }
+  },
+  "training": {
+    "mobilenetv2": {
+      "epochs_run": 51,
+      "best_epoch_from_0": 35,
+      "best_val_macro_f1": 0.6433156132698059,
+      "train_macro_f1_at_best": 0.9015445113182068,
+      "best_val_macro_f1_first_15_epochs": 0.48214486241340637,
+      "lowest_val_loss": 0.8877368569374084,
+      "lowest_val_loss_epoch_from_0": 26,
+      "last_epoch": {
+        "macro_f1": 0.9616864323616028,
+        "val_macro_f1": 0.585662305355072,
+        "loss": 0.12087370455265045,
+        "val_loss": 1.311445951461792,
+        "learning_rate": 1.249999968422344e-05
+      }
+    },
+    "custom_cnn": {
+      "epochs_run": 60,
+      "best_epoch_from_0": 44,
+      "best_val_macro_f1": 0.37119391560554504,
+      "train_macro_f1_at_best": 0.4332500994205475,
+      "best_val_macro_f1_first_15_epochs": 0.2879246175289154,
+      "lowest_val_loss": 1.3507269620895386,
+      "lowest_val_loss_epoch_from_0": 22,
+      "last_epoch": {
+        "macro_f1": 0.4578830301761627,
+        "val_macro_f1": 0.3427749574184418,
+        "loss": 1.1978732347488403,
+        "val_loss": 1.42982017993927,
+        "learning_rate": 7.812500371073838e-06
+      }
+    }
+  },
+  "test": {
+    "mobilenetv2": {
+      "recall": {
+        "ACK": {
+          "correct": 58,
+          "images": 100,
+          "recall": 0.58,
+          "wilson_95": [
+            0.4820648662633263,
+            0.6720161739336342
+          ]
+        },
+        "BCC": {
+          "correct": 119,
+          "images": 144,
+          "recall": 0.8263888888888888,
+          "wilson_95": [
+            0.7562655715783568,
+            0.8795506650259771
+          ]
+        },
+        "MEL": {
+          "correct": 3,
+          "images": 7,
+          "recall": 0.42857142857142855,
+          "wilson_95": [
+            0.15821985399244537,
+            0.7495416372469643
+          ]
+        },
+        "NEV": {
+          "correct": 29,
+          "images": 39,
+          "recall": 0.7435897435897436,
+          "wilson_95": [
+            0.5891834394917524,
+            0.8543121952541303
+          ]
+        },
+        "SCC": {
+          "correct": 9,
+          "images": 35,
+          "recall": 0.2571428571428571,
+          "wilson_95": [
+            0.1416302700109017,
+            0.42069306980097376
+          ]
+        },
+        "SEK": {
+          "correct": 20,
+          "images": 33,
+          "recall": 0.6060606060606061,
+          "wilson_95": [
+            0.43683440692015163,
+            0.753168926621936
+          ]
+        }
+      },
+      "predicted_counts": {
+        "ACK": 74,
+        "BCC": 176,
+        "MEL": 5,
+        "NEV": 44,
+        "SCC": 22,
+        "SEK": 37
+      },
+      "malignant_vs_not": {
+        "malignant_predicted_malignant": 160,
+        "malignant_predicted_not": 26,
+        "not_predicted_malignant": 43,
+        "not_predicted_not": 129,
+        "sensitivity": 0.8602150537634409,
+        "sensitivity_wilson_95": [
+          0.8030632588701526,
+          0.9027888810661902
+        ],
+        "specificity": 0.75,
+        "specificity_wilson_95": [
+          0.6803046590182843,
+          0.8087722659977631
+        ]
+      },
+      "errors": {
+        "total": 120,
+        "inside_ACK_BCC_SCC": 78,
+        "inside_MEL_NEV_SEK": 19
+      },
+      "confidence": {
+        "mean": 0.8352057155865921,
+        "max": 0.99999833,
+        "at_least_0.9": 173,
+        "at_least_0.9_wrong": 30
+      },
+      "missed_scc": {
+        "images": 26,
+        "scc_was_second_choice": 15
+      },
+      "melanoma_images": [
+        {
+          "patient_lesion": "PAT_340_714",
+          "predicted": "MEL",
+          "confidence": 0.9165191,
+          "probability_melanoma": 0.9165191
+        },
+        {
+          "patient_lesion": "PAT_115_1138",
+          "predicted": "SEK",
+          "confidence": 0.9947889,
+          "probability_melanoma": 0.0027636408
+        },
+        {
+          "patient_lesion": "PAT_340_714",
+          "predicted": "MEL",
+          "confidence": 0.7129288,
+          "probability_melanoma": 0.7129288
+        },
+        {
+          "patient_lesion": "PAT_902_1718",
+          "predicted": "NEV",
+          "confidence": 0.9926831,
+          "probability_melanoma": 0.0072705387
+        },
+        {
+          "patient_lesion": "PAT_936_1772",
+          "predicted": "MEL",
+          "confidence": 0.93762547,
+          "probability_melanoma": 0.93762547
+        },
+        {
+          "patient_lesion": "PAT_115_1138",
+          "predicted": "BCC",
+          "confidence": 0.5725851,
+          "probability_melanoma": 1.0917117e-06
+        },
+        {
+          "patient_lesion": "PAT_45_66",
+          "predicted": "SEK",
+          "confidence": 0.98565924,
+          "probability_melanoma": 0.0042432793
+        }
+      ]
+    },
+    "custom_cnn": {
+      "recall": {
+        "ACK": {
+          "correct": 46,
+          "images": 100,
+          "recall": 0.46,
+          "wilson_95": [
+            0.36560808238430004,
+            0.5573513975172198
+          ]
+        },
+        "BCC": {
+          "correct": 98,
+          "images": 144,
+          "recall": 0.6805555555555556,
+          "wilson_95": [
+            0.6005590532498528,
+            0.7511690776376512
+          ]
+        },
+        "MEL": {
+          "correct": 1,
+          "images": 7,
+          "recall": 0.14285714285714285,
+          "wilson_95": [
+            0.025679624057823904,
+            0.5131278321392249
+          ]
+        },
+        "NEV": {
+          "correct": 27,
+          "images": 39,
+          "recall": 0.6923076923076923,
+          "wilson_95": [
+            0.5357874549954498,
+            0.8143406776986681
+          ]
+        },
+        "SCC": {
+          "correct": 0,
+          "images": 35,
+          "recall": 0.0,
+          "wilson_95": [
+            0.0,
+            0.0989009937303319
+          ]
+        },
+        "SEK": {
+          "correct": 19,
+          "images": 33,
+          "recall": 0.5757575757575758,
+          "wilson_95": [
+            0.4080726321297921,
+            0.7276440346859848
+          ]
+        }
+      },
+      "predicted_counts": {
+        "ACK": 84,
+        "BCC": 152,
+        "MEL": 5,
+        "NEV": 61,
+        "SCC": 3,
+        "SEK": 53
+      },
+      "malignant_vs_not": {
+        "malignant_predicted_malignant": 129,
+        "malignant_predicted_not": 57,
+        "not_predicted_malignant": 31,
+        "not_predicted_not": 141,
+        "sensitivity": 0.6935483870967742,
+        "sensitivity_wilson_95": [
+          0.6239350017912797,
+          0.755328834592427
+        ],
+        "specificity": 0.8197674418604651,
+        "specificity_wilson_95": [
+          0.7555406685717091,
+          0.8700228401697471
+        ]
+      },
+      "errors": {
+        "total": 167,
+        "inside_ACK_BCC_SCC": 84,
+        "inside_MEL_NEV_SEK": 21
+      },
+      "confidence": {
+        "mean": 0.4942742698324022,
+        "max": 0.8338996,
+        "at_least_0.9": 0,
+        "at_least_0.9_wrong": 0
+      },
+      "missed_scc": {
+        "images": 35,
+        "scc_was_second_choice": 14
+      },
+      "melanoma_images": [
+        {
+          "patient_lesion": "PAT_340_714",
+          "predicted": "NEV",
+          "confidence": 0.50496376,
+          "probability_melanoma": 0.16053145
+        },
+        {
+          "patient_lesion": "PAT_115_1138",
+          "predicted": "BCC",
+          "confidence": 0.3877782,
+          "probability_melanoma": 0.029385341
+        },
+        {
+          "patient_lesion": "PAT_340_714",
+          "predicted": "MEL",
+          "confidence": 0.4831735,
+          "probability_melanoma": 0.4831735
+        },
+        {
+          "patient_lesion": "PAT_902_1718",
+          "predicted": "NEV",
+          "confidence": 0.7321594,
+          "probability_melanoma": 0.15229712
+        },
+        {
+          "patient_lesion": "PAT_936_1772",
+          "predicted": "NEV",
+          "confidence": 0.38941988,
+          "probability_melanoma": 0.35292336
+        },
+        {
+          "patient_lesion": "PAT_115_1138",
+          "predicted": "BCC",
+          "confidence": 0.2831062,
+          "probability_melanoma": 0.14118728
+        },
+        {
+          "patient_lesion": "PAT_45_66",
+          "predicted": "SEK",
+          "confidence": 0.5179535,
+          "probability_melanoma": 0.101626106
+        }
+      ]
+    }
+  },
+  "majority_class_accuracy": 0.4022346368715084,
+  "bootstrap_95": {
+    "mobilenetv2": {
+      "accuracy": [
+        0.603030303030303,
+        0.7267080745341615
+      ],
+      "balanced_accuracy": [
+        0.47591290960466587,
+        0.6716392824347369
+      ],
+      "macro_f1": [
+        0.47254443038919813,
+        0.6637465717490569
+      ],
+      "weighted_f1": [
+        0.5897722986937987,
+        0.7194942785528926
+      ]
+    },
+    "custom_cnn": {
+      "accuracy": [
+        0.4731182795698925,
+        0.5977011494252874
+      ],
+      "balanced_accuracy": [
+        0.36060131476625895,
+        0.48732319304007143
+      ],
+      "macro_f1": [
+        0.3185047019707516,
+        0.44478059662551644
+      ],
+      "weighted_f1": [
+        0.44537550605089077,
+        0.5783313452327538
+      ]
+    },
+    "difference": {
+      "accuracy": [
+        0.0682492581602373,
+        0.19104477611940301
+      ],
+      "balanced_accuracy": [
+        0.06947288163071386,
+        0.23509907199990943
+      ],
+      "macro_f1": [
+        0.10965511810291267,
+        0.2733339704468543
+      ],
+      "weighted_f1": [
+        0.08310744568801709,
+        0.20179065485835146
+      ]
+    }
+  }
+}

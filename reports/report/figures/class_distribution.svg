@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 182" width="640" height="182" role="img" font-family="Carlito, Calibri, Arial, sans-serif"><title>Number of images per class in PAD-UFES-20</title>
+<rect x="0" y="0" width="640" height="182" rx="0" fill="#ffffff" stroke="none"/>
+<text x="226" y="20.5" font-size="12.5" text-anchor="end" fill="#191919" font-weight="400">Basal cell carcinoma (BCC)</text>
+<path d="M238,8 h346 a4,4 0 0 1 4,4 v9 a4,4 0 0 1 -4,4 h-346 z" fill="#257de0"/>
+<text x="596" y="20.5" font-size="12.5" text-anchor="start" fill="#191919" font-weight="400">845</text>
+<text x="226" y="49.5" font-size="12.5" text-anchor="end" fill="#191919" font-weight="400">Actinic keratosis (ACK)</text>
+<path d="M238,37 h298.367 a4,4 0 0 1 4,4 v9 a4,4 0 0 1 -4,4 h-298.367 z" fill="#257de0"/>
+<text x="548.367" y="49.5" font-size="12.5" text-anchor="start" fill="#191919" font-weight="400">730</text>
+<text x="226" y="78.5" font-size="12.5" text-anchor="end" fill="#191919" font-weight="400">Melanocytic nevus (NEV)</text>
+<path d="M238,66 h97.0651 a4,4 0 0 1 4,4 v9 a4,4 0 0 1 -4,4 h-97.0651 z" fill="#257de0"/>
+<text x="347.065" y="78.5" font-size="12.5" text-anchor="start" fill="#191919" font-weight="400">244</text>
+<text x="226" y="107.5" font-size="12.5" text-anchor="end" fill="#191919" font-weight="400">Seborrheic keratosis (SEK)</text>
+<path d="M238,95 h93.3373 a4,4 0 0 1 4,4 v9 a4,4 0 0 1 -4,4 h-93.3373 z" fill="#257de0"/>
+<text x="343.337" y="107.5" font-size="12.5" text-anchor="start" fill="#191919" font-weight="400">235</text>
+<text x="226" y="136.5" font-size="12.5" text-anchor="end" fill="#191919" font-weight="400">Squamous cell carcinoma (SCC)</text>
+<path d="M238,124 h75.5266 a4,4 0 0 1 4,4 v9 a4,4 0 0 1 -4,4 h-75.5266 z" fill="#257de0"/>
+<text x="325.527" y="136.5" font-size="12.5" text-anchor="start" fill="#191919" font-weight="400">192</text>
+<text x="226" y="165.5" font-size="12.5" text-anchor="end" fill="#191919" font-weight="400">Melanoma (MEL)</text>
+<path d="M238,153 h17.5385 a4,4 0 0 1 4,4 v9 a4,4 0 0 1 -4,4 h-17.5385 z" fill="#257de0"/>
+<text x="267.538" y="165.5" font-size="12.5" text-anchor="start" fill="#191919" font-weight="400">52</text>
+<line x1="238" y1="2" x2="238" y2="176" stroke="#5c5c5c" stroke-width="1"/>
+</svg>
