@@ -134,3 +134,38 @@ def test_class_weights_softened_and_normalised():
     full = prep.compute_class_weights(labels, power=1.0)
     assert full[2] / full[0] > w[2] / w[0]                      # power < 1 softens the ratio
     assert all(abs(v - 1.0) < 1e-6 for v in prep.compute_class_weights(labels, power=0.0).values())
+
+
+def test_drive_cache_roundtrip_gives_same_split(fake_project, tmp_path):
+    """A run restored from the cache (224x224 images + metadata only) must build the same split."""
+    from src import data_cache
+
+    root = fake_project["raw"].parents[1]
+    cache = tmp_path / "drive" / "cache.zip"
+    data_cache.save_cache(cache, fake_project["raw"], fake_project["processed"], root)
+
+    new_root = tmp_path / "fresh_session"
+    assert data_cache.restore_cache(cache, new_root)
+    raw, processed = new_root / "dataset" / "raw", new_root / "dataset" / "processed"
+    assert not any(p.suffix == ".png" for p in raw.rglob("*"))  # no original images needed
+    meta = prep.load_metadata(raw, image_dir=processed)
+    assert prep.verify_dataset(meta)["images"] == len(pd.read_csv(fake_project["raw"] / "metadata.csv"))
+    meta = prep.prepare_images(meta, processed)
+    splits = prep.split_by_patient(meta)
+    for name in ("train", "val", "test"):
+        original = pd.read_csv(fake_project["splits"] / f"{name}.csv")
+        assert sorted(splits[name]["image_stem"]) == sorted(original["image_stem"])
+
+
+def test_drive_cache_rejects_missing_or_outdated(tmp_path, monkeypatch):
+    import zipfile
+
+    from src import data_cache
+
+    assert not data_cache.restore_cache(tmp_path / "nope.zip", tmp_path)
+    bad = tmp_path / "old.zip"
+    with zipfile.ZipFile(bad, "w") as zf:
+        zf.writestr("cache_info.json", '{"cache_version": 1, "img_size": 128}')
+        zf.writestr("dataset/raw/metadata.csv", "x")
+    assert not data_cache.restore_cache(bad, tmp_path / "out")
+    assert not (tmp_path / "out" / "dataset").exists()
