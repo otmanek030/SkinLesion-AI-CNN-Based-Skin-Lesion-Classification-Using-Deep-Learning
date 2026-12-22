@@ -116,7 +116,9 @@ The dataset is about 3.6 GB to download, so training can run entirely on a free 
 4. At the end your browser downloads `skinlesion_trained_models.zip`. Extract it **at the project root** on the laptop: it fills `models/` (both `.keras` files, `class_labels.json`, `training_environment.json`), `reports/metrics/`, `reports/figures/` and `dataset/splits/`.
 5. Run the app as usual (`streamlit run app/app.py`, or the Docker command). Commit `dataset/splits/` so everyone uses the same split.
 
-Options in the notebook's first cell: `QUICK_TEST = True` trains 2 epochs per stage only, to check that everything works (those models are not results); `USE_DRIVE = True` caches the 224x224 images in Google Drive (~0.3 GB) so a new Colab session skips the download, and copies the results zip to Drive.
+**Google Drive cache (on by default).** The first run asks for access to your Google Drive, downloads the dataset once, and saves the 224x224 images and `metadata.csv` to `MyDrive/SkinLesionAI/pad_ufes20_processed_224.zip` (about 0.3 GB). Every later session restores that file in seconds and skips the 3.6 GB download; verification and the patient-level split are still recomputed each run. The results zip is copied to the same folder. If Drive access is refused, the notebook simply downloads from Mendeley. Set `USE_DRIVE = False` to never use Drive, or delete the cache file to force a fresh download.
+
+Other option: `QUICK_TEST = True` trains 2 epochs per stage only, to check that everything works (those models are not results).
 
 The download step is also available on its own: `python -m src.download` (`--list` shows the files and sizes first).
 

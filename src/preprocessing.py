@@ -75,8 +75,12 @@ def index_images(raw_dir: Path = config.RAW_DIR) -> dict[str, Path]:
     return index
 
 
-def load_metadata(raw_dir: Path = config.RAW_DIR) -> pd.DataFrame:
+def load_metadata(raw_dir: Path = config.RAW_DIR, image_dir: Path | None = None) -> pd.DataFrame:
     """Read metadata.csv, attach each row's image path and integer label.
+
+    Images are looked up under ``image_dir`` (default: ``raw_dir``). Passing
+    ``image_dir=PROCESSED_DIR`` lets the pipeline run from the 224x224 images
+    alone, e.g. when they were restored from a Google Drive cache.
 
     Rows whose image file is missing or whose label is unknown are dropped and
     reported, never silently ignored.
@@ -89,7 +93,7 @@ def load_metadata(raw_dir: Path = config.RAW_DIR) -> pd.DataFrame:
     if missing_cols:
         raise ValueError(f"metadata.csv is missing expected columns: {sorted(missing_cols)}")
 
-    images = index_images(raw_dir)
+    images = index_images(image_dir if image_dir is not None else raw_dir)
     df["image_stem"] = df[config.IMAGE_COLUMN].astype(str).map(lambda s: Path(s).stem)
     df["raw_path"] = df["image_stem"].map(lambda s: str(images[s]) if s in images else None)
 
