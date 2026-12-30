@@ -8,6 +8,8 @@ dataset/milk10k/
 # Trained models are large; share them via release assets or Drive
 models/*.keras
 models/*.h5
+models/class_labels.json
+models/training_environment.json
 
 # Python / Jupyter
 __pycache__/
