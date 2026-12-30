@@ -251,6 +251,33 @@ def assert_no_leakage(splits: dict[str, pd.DataFrame]) -> None:
                     raise AssertionError(f"{len(shared)} {col} values shared between {a} and {b}: {examples}")
 
 
+def get_splits(df: pd.DataFrame, splits_dir: Path = config.SPLITS_DIR) -> dict[str, pd.DataFrame]:
+    """Return the split saved in ``splits_dir``, creating it only if there is none.
+
+    The split CSVs are committed to git because ``StratifiedGroupKFold`` gives a
+    different split in different scikit-learn versions (the same seed gives 358
+    test images with 1.6 and 329 with 1.10). Recomputing it could silently change
+    the test set between two runs and make their scores impossible to compare.
+    Delete the CSVs to build a new split.
+    """
+    names = ("train", "val", "test")
+    if not all((splits_dir / f"{n}.csv").exists() for n in names):
+        splits = split_by_patient(df)
+        save_splits(splits, splits_dir)
+        return splits
+    by_stem = df.drop_duplicates("image_stem").set_index("image_stem", drop=False)
+    stems = {n: pd.read_csv(splits_dir / f"{n}.csv")["image_stem"] for n in names}
+    listed = pd.concat(list(stems.values()))
+    if set(listed) != set(by_stem.index) or listed.duplicated().any():
+        raise ValueError(f"The split in {splits_dir} does not match the images found "
+                         f"({len(listed)} listed, {len(by_stem)} found). Check the dataset, "
+                         "or delete the split CSVs to create a new split.")
+    splits = {n: by_stem.loc[s].reset_index(drop=True) for n, s in stems.items()}
+    assert_no_leakage(splits)
+    print("Using the saved split:", {n: len(p) for n, p in splits.items()})
+    return splits
+
+
 def save_splits(splits: dict[str, pd.DataFrame], out_dir: Path = config.SPLITS_DIR) -> None:
     """Write the split CSVs (relative image paths, so they work on any machine)."""
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -375,7 +402,7 @@ def run_all(raw_dir: Path = config.RAW_DIR, processed_dir: Path = config.PROCESS
     if "prepare" in steps or "split" in steps:
         df = prepare_images(df, processed_dir)
     if "split" in steps:
-        save_splits(split_by_patient(df), splits_dir)
+        get_splits(df, splits_dir)
     return df
 
 

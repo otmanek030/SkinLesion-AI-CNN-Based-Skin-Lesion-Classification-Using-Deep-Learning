@@ -1,0 +1,104 @@
+{
+  "n_test_images": 358,
+  "accuracy": 0.7346368715083799,
+  "balanced_accuracy": 0.6163430550930551,
+  "macro_f1": 0.6403401365841469,
+  "weighted_f1": 0.7245779431891174,
+  "per_class": {
+    "ACK": {
+      "precision": 0.776595744680851,
+      "recall": 0.73,
+      "f1-score": 0.7525773195876289,
+      "support": 100.0
+    },
+    "BCC": {
+      "precision": 0.7470588235294118,
+      "recall": 0.8819444444444444,
+      "f1-score": 0.8089171974522293,
+      "support": 144.0
+    },
+    "MEL": {
+      "precision": 0.6,
+      "recall": 0.42857142857142855,
+      "f1-score": 0.5,
+      "support": 7.0
+    },
+    "NEV": {
+      "precision": 0.75,
+      "recall": 0.7692307692307693,
+      "f1-score": 0.759493670886076,
+      "support": 39.0
+    },
+    "SCC": {
+      "precision": 0.5454545454545454,
+      "recall": 0.34285714285714286,
+      "f1-score": 0.42105263157894735,
+      "support": 35.0
+    },
+    "SEK": {
+      "precision": 0.6666666666666666,
+      "recall": 0.5454545454545454,
+      "f1-score": 0.6,
+      "support": 33.0
+    }
+  },
+  "malignant_recall": {
+    "BCC": 0.8819444444444444,
+    "MEL": 0.42857142857142855,
+    "SCC": 0.34285714285714286
+  },
+  "confusion_matrix": [
+    [
+      73,
+      22,
+      0,
+      0,
+      4,
+      1
+    ],
+    [
+      9,
+      127,
+      0,
+      2,
+      6,
+      0
+    ],
+    [
+      0,
+      0,
+      3,
+      1,
+      0,
+      3
+    ],
+    [
+      0,
+      3,
+      1,
+      30,
+      0,
+      5
+    ],
+    [
+      9,
+      14,
+      0,
+      0,
+      12,
+      0
+    ],
+    [
+      3,
+      4,
+      1,
+      7,
+      0,
+      18
+    ]
+  ],
+  "model": "fusion_ensemble_photo_only",
+  "split": "test",
+  "metadata_used": false,
+  "test_time_augmentation": true
+}

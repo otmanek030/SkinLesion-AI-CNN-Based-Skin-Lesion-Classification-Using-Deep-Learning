@@ -80,6 +80,54 @@ def build_mobilenetv2(
     return keras.Model(inputs, outputs, name="mobilenetv2_transfer")
 
 
+def build_backbone(name: str, weights: str | None = "imagenet") -> keras.Model:
+    """``image`` in [0, 255] -> pooled feature vector, normalisation included.
+
+    Kept as one nested model so that weights pretrained on MILK10k (stage 0) can
+    be moved into the fusion model.
+    """
+    image = keras.Input(shape=config.IMG_SHAPE, name="image")
+    if name == "mobilenetv2":
+        base = keras.applications.MobileNetV2(input_shape=config.IMG_SHAPE, include_top=False, weights=weights)
+        x = layers.Rescaling(1.0 / 127.5, offset=-1.0, name="normalize_-1_1")(image)
+    elif name == "efficientnetb0":
+        # EfficientNet has its own normalisation layers and expects [0, 255]
+        base = keras.applications.EfficientNetB0(input_shape=config.IMG_SHAPE, include_top=False, weights=weights)
+        x = image
+    else:
+        raise ValueError(f"unknown backbone {name!r}")
+    x = base(x, training=False)  # BatchNorm always in inference mode
+    return keras.Model(image, layers.GlobalAveragePooling2D(name="gap")(x), name=f"{name}_backbone")
+
+
+def set_backbone_trainable(backbone: keras.Model, from_layer: int | None) -> None:
+    """Freeze the backbone (``None``) or unfreeze it from ``from_layer`` on (never BatchNorm)."""
+    base = get_base(backbone)
+    backbone.trainable = True
+    for i, layer in enumerate(base.layers):
+        layer.trainable = (from_layer is not None and i >= from_layer
+                           and not isinstance(layer, layers.BatchNormalization))
+
+
+def build_fusion(backbone: keras.Model, metadata_dim: int, num_classes: int = config.NUM_CLASSES,
+                 dropout: float = config.FUSION["dropout"]) -> keras.Model:
+    """Late fusion: image features and a small metadata network, joined before the classifier.
+
+    Both branches are projected to compact vectors first, so the 1,280 image
+    features do not drown the 22 metadata values.
+    """
+    image = keras.Input(shape=config.IMG_SHAPE, name="image")
+    meta = keras.Input(shape=(metadata_dim,), name="metadata")
+    x = layers.Dropout(dropout, name="image_dropout")(backbone(image))
+    x = layers.Dense(128, activation="relu", name="image_fc")(x)
+    m = layers.Dense(32, activation="relu", name="metadata_fc")(meta)
+    z = layers.Concatenate(name="fusion")([x, m])
+    z = layers.Dropout(dropout, name="fusion_dropout")(z)
+    z = layers.Dense(64, activation="relu", name="fusion_fc")(z)
+    out = layers.Dense(num_classes, activation="softmax", name="probabilities")(z)
+    return keras.Model([image, meta], out, name=f"{backbone.name}_fusion")
+
+
 def get_base(model: keras.Model) -> keras.Model:
     """Return the nested MobileNetV2 base model."""
     for layer in model.layers:

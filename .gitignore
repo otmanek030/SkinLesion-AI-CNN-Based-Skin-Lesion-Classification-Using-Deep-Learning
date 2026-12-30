@@ -1,6 +1,7 @@
 # Data: never commit the dataset (licence + size). Keep split CSVs.
 dataset/raw/*
 dataset/processed/*
+dataset/milk10k/
 !dataset/raw/.gitkeep
 !dataset/processed/.gitkeep
 

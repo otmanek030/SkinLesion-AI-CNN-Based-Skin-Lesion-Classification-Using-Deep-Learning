@@ -1,0 +1,38 @@
+{
+  "train": {
+    "images": 1632,
+    "patients": 978,
+    "class_counts": {
+      "ACK": 530,
+      "BCC": 584,
+      "MEL": 36,
+      "NEV": 167,
+      "SCC": 141,
+      "SEK": 174
+    }
+  },
+  "val": {
+    "images": 308,
+    "patients": 198,
+    "class_counts": {
+      "ACK": 100,
+      "BCC": 117,
+      "MEL": 9,
+      "NEV": 38,
+      "SCC": 16,
+      "SEK": 28
+    }
+  },
+  "test": {
+    "images": 358,
+    "patients": 197,
+    "class_counts": {
+      "ACK": 100,
+      "BCC": 144,
+      "MEL": 7,
+      "NEV": 39,
+      "SCC": 35,
+      "SEK": 33
+    }
+  }
+}
