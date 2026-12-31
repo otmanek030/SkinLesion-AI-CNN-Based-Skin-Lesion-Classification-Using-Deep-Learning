@@ -1,0 +1,104 @@
+{
+  "n_test_images": 358,
+  "accuracy": 0.7178770949720671,
+  "balanced_accuracy": 0.6086269748769749,
+  "macro_f1": 0.6349801817777831,
+  "weighted_f1": 0.7107675891009253,
+  "per_class": {
+    "ACK": {
+      "precision": 0.8023255813953488,
+      "recall": 0.69,
+      "f1-score": 0.7419354838709677,
+      "support": 100.0
+    },
+    "BCC": {
+      "precision": 0.7309941520467836,
+      "recall": 0.8680555555555556,
+      "f1-score": 0.7936507936507936,
+      "support": 144.0
+    },
+    "MEL": {
+      "precision": 0.75,
+      "recall": 0.42857142857142855,
+      "f1-score": 0.5454545454545454,
+      "support": 7.0
+    },
+    "NEV": {
+      "precision": 0.7,
+      "recall": 0.717948717948718,
+      "f1-score": 0.7088607594936709,
+      "support": 39.0
+    },
+    "SCC": {
+      "precision": 0.5,
+      "recall": 0.37142857142857144,
+      "f1-score": 0.4262295081967213,
+      "support": 35.0
+    },
+    "SEK": {
+      "precision": 0.6129032258064516,
+      "recall": 0.5757575757575758,
+      "f1-score": 0.59375,
+      "support": 33.0
+    }
+  },
+  "malignant_recall": {
+    "BCC": 0.8680555555555556,
+    "MEL": 0.42857142857142855,
+    "SCC": 0.37142857142857144
+  },
+  "confusion_matrix": [
+    [
+      69,
+      22,
+      0,
+      1,
+      4,
+      4
+    ],
+    [
+      8,
+      125,
+      0,
+      2,
+      9,
+      0
+    ],
+    [
+      1,
+      0,
+      3,
+      1,
+      0,
+      2
+    ],
+    [
+      0,
+      4,
+      1,
+      28,
+      0,
+      6
+    ],
+    [
+      7,
+      15,
+      0,
+      0,
+      13,
+      0
+    ],
+    [
+      1,
+      5,
+      0,
+      8,
+      0,
+      19
+    ]
+  ],
+  "model": "efficientnetb0_fusion_photo_only",
+  "split": "test",
+  "metadata_used": false,
+  "test_time_augmentation": true
+}

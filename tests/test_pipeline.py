@@ -16,7 +16,7 @@ import pandas as pd
 import pytest
 from PIL import Image
 
-from src import config
+from src import config, metadata
 from src import preprocessing as prep
 
 
@@ -37,7 +37,9 @@ def fake_project(tmp_path_factory):
             h, w = int(rng.integers(150, 400)), int(rng.integers(150, 400))  # varied sizes
             Image.fromarray(rng.integers(0, 255, (h, w, 3), dtype=np.uint8)).save(raw / img_id)
             rows.append({"patient_id": f"PAT_{p}", "lesion_id": lesion, "img_id": img_id,
-                         "diagnostic": label, "biopsed": True})
+                         "diagnostic": label, "biopsed": True,
+                         "age": 20 + p % 70, "region": metadata.REGIONS[p % 14],
+                         **{s: ["True", "False", "UNK"][(p + i) % 3] for i, s in enumerate(metadata.SYMPTOMS)}})
     pd.DataFrame(rows).to_csv(root / "dataset" / "raw" / "metadata.csv", index=False)
     dirs = {"raw": root / "dataset" / "raw", "processed": root / "dataset" / "processed",
             "splits": root / "dataset" / "splits", "models": root / "models", "reports": root / "reports"}
@@ -107,6 +109,81 @@ def test_train_evaluate_infer_consistency(fake_project, model_name):
     direct = model.predict(processed, verbose=0)[0]
     np.testing.assert_allclose(list(pred.probabilities.values()), direct, atol=1e-5)
     assert abs(sum(pred.probabilities.values()) - 1.0) < 1e-4
+
+
+def test_fusion_train_evaluate_infer_consistency(fake_project):
+    """Photo + metadata model: the app path must give the evaluation's probabilities."""
+    from src.evaluate import evaluate
+    from src.inference import Predictor
+    from src.train_fusion import train_fusion
+
+    d = fake_project
+    train_fusion("mobilenetv2", pretrain=False, epochs=1, weights=None, raw_dir=d["raw"], splits_dir=d["splits"],
+                 processed_dir=d["processed"], models_dir=d["models"], reports_dir=d["reports"])
+    args = dict(models_dir=d["models"], splits_dir=d["splits"], processed_dir=d["processed"],
+                reports_dir=d["reports"], raw_dir=d["raw"])
+    evaluate("mobilenetv2_fusion", **args)
+    evaluate("mobilenetv2_fusion", photo_only=True, **args)
+
+    predictor = Predictor("mobilenetv2_fusion", models_dir=d["models"])
+    meta = pd.read_csv(d["raw"] / "metadata.csv")
+    for suffix, with_record in (("", True), ("_photo_only", False)):
+        saved = pd.read_csv(d["reports"] / "metrics" / f"mobilenetv2_fusion{suffix}_test_predictions.csv").iloc[0]
+        row = meta[meta["img_id"] == f"{saved['image_stem']}.png"].iloc[0]
+        raw_path = next(d["raw"].rglob(row["img_id"]))
+        pred = predictor.predict(raw_path, row.to_dict() if with_record else None)
+        np.testing.assert_allclose(list(pred.probabilities.values()),
+                                   saved[config.CLASS_NAMES].to_numpy(float), atol=1e-4)
+
+
+def test_ensemble_is_mean_of_members(fake_project):
+    import keras
+
+    from src.train_fusion import build_ensemble
+
+    models_dir = fake_project["models"]
+    single = keras.models.load_model(models_dir / "mobilenetv2_fusion.keras", compile=False)
+    x = {"image": np.random.default_rng(0).uniform(0, 255, (2, 224, 224, 3)).astype("float32"),
+         "metadata": np.stack([metadata.encode({"age": 50, "region": "ARM"}), metadata.empty_vector()])}
+    other = keras.models.clone_model(single)
+    other.save(models_dir / "other_fusion.keras")
+    ensemble = build_ensemble(("mobilenetv2_fusion", "other_fusion"), models_dir)
+    expected = (single.predict(x, verbose=0) + other.predict(x, verbose=0)) / 2
+    np.testing.assert_allclose(ensemble.predict(x, verbose=0), expected, atol=1e-5)
+    reloaded = keras.models.load_model(models_dir / "fusion_ensemble.keras", compile=False)
+    np.testing.assert_allclose(reloaded.predict(x, verbose=0), expected, atol=1e-5)
+
+
+def test_metadata_encoding():
+    rec = {"age": 60, "region": "nose", "itch": "True", "grew": "UNK", "bleed": True, "biopsed": True}
+    v = dict(zip(metadata.FEATURE_NAMES, metadata.encode(rec)))
+    assert v["provided"] == 1 and abs(v["age"] - 0.6) < 1e-6 and v["region_NOSE"] == 1
+    assert v["itch"] == 1 and v["bleed"] == 1 and v["grew"] == 0 and v["hurt"] == 0
+    assert not metadata.encode(None).any()
+    assert not set(metadata.EXCLUDED_COLUMNS) & set(metadata.FEATURE_NAMES)  # leaky fields stay out
+    with pytest.raises(ValueError):
+        metadata.encode({"age": 400, "region": "NOSE"})
+
+
+def test_saved_split_is_reused(fake_project):
+    meta = prep.load_metadata(fake_project["raw"], image_dir=fake_project["processed"])
+    shuffled = meta.sample(frac=1, random_state=3)  # would give another split if recomputed
+    again = prep.get_splits(shuffled, fake_project["splits"])
+    for name in ("train", "val", "test"):
+        assert list(again[name]["image_stem"]) == list(pd.read_csv(fake_project["splits"] / f"{name}.csv")["image_stem"])
+    with pytest.raises(ValueError, match="does not match"):
+        prep.get_splits(meta.iloc[1:], fake_project["splits"])
+
+
+def test_milk10k_label_mapping():
+    from src.milk10k import map_diagnosis
+
+    assert map_diagnosis("Squamous cell carcinoma in situ, Bowens disease") == "SCC"  # as in PAD-UFES-20
+    assert map_diagnosis("Solar or actinic keratosis") == "ACK"
+    assert map_diagnosis("Melanoma in situ") == "MEL"
+    assert map_diagnosis("Nevus, Spitz") == "NEV"
+    assert map_diagnosis("Seborrheic keratosis") == "SEK"
+    assert map_diagnosis("Solar lentigo") is None and map_diagnosis("Dermatofibroma") is None
 
 
 def test_invalid_uploads_rejected():

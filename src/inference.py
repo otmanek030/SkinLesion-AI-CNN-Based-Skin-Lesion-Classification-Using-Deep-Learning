@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, UnidentifiedImageError
 
-from src import config
+from src import config, metadata
 from src.preprocessing import load_and_resize
 
 MAX_FILE_BYTES = 10 * 1024 * 1024  # 10 MB
@@ -54,6 +54,37 @@ def validate_and_open(data: bytes, filename: str = "") -> Image.Image:
     return img
 
 
+def dihedral_views(images: np.ndarray) -> list[np.ndarray]:
+    """The 8 flips/rotations of a batch ``(n, h, h, 3)``; lesions have no "right way up"."""
+    views = []
+    for k in range(4):
+        rotated = np.rot90(images, k, axes=(1, 2))
+        views += [rotated, rotated[:, :, ::-1]]
+    return views
+
+
+def needs_metadata(model) -> bool:
+    return len(model.inputs) > 1
+
+
+def predict_probs(model, images: np.ndarray, meta: np.ndarray | None = None, tta: bool = False) -> np.ndarray:
+    """Class probabilities; used by both the evaluation and the app.
+
+    ``meta=None`` with a photo + metadata model means "no metadata" (zero vector).
+    """
+    if needs_metadata(model) and meta is None:
+        meta = np.zeros((len(images), metadata.METADATA_DIM), np.float32)
+
+    def run(x):
+        x = np.ascontiguousarray(x, dtype=np.float32)
+        inputs = {"image": x, "metadata": meta} if needs_metadata(model) else x
+        return model.predict(inputs, verbose=0)
+
+    if not tta:
+        return run(images)
+    return np.mean([run(v) for v in dihedral_views(images)], axis=0)
+
+
 @dataclass
 class Prediction:
     label: str
@@ -75,7 +106,9 @@ class Predictor:
         if not labels_path.exists():
             raise FileNotFoundError(f"Label map not found: {labels_path}")
         self.model_name = model_name
-        self.model = keras.models.load_model(model_path)
+        self.model = keras.models.load_model(model_path, compile=False)
+        self.uses_metadata = needs_metadata(self.model)
+        self.tta = model_name in config.TTA_MODELS
         self.labels = json.loads(labels_path.read_text())
         self.class_names: list[str] = self.labels["class_names"]
         self.img_size: int = int(self.labels.get("img_size", config.IMG_SIZE))
@@ -88,8 +121,11 @@ class Predictor:
         """Image -> (1, H, W, 3) float32 batch in [0, 255]."""
         return load_and_resize(image, self.img_size).astype(np.float32)[None, ...]
 
-    def predict(self, image: str | Path | Image.Image) -> Prediction:
-        probs = self.model.predict(self.preprocess(image), verbose=0)[0]
+    def predict(self, image: str | Path | Image.Image, record: dict | None = None) -> Prediction:
+        """Classify one photo. ``record`` (age, region, symptoms; see ``src.metadata``) is
+        optional and only used by models trained with metadata."""
+        meta = metadata.encode(record)[None] if self.uses_metadata else None
+        probs = predict_probs(self.model, self.preprocess(image), meta, self.tta)[0]
         idx = int(np.argmax(probs))
         name = self.class_names[idx]
         return Prediction(

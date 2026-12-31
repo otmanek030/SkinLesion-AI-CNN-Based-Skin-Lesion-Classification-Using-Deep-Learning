@@ -4,7 +4,9 @@ Usage (from the project root):
 
     python -m src.evaluate --model custom_cnn
     python -m src.evaluate --model mobilenetv2
-    python -m src.evaluate --compare          # table of both models
+    python -m src.evaluate --model mobilenetv2_fusion                # photo + metadata
+    python -m src.evaluate --model mobilenetv2_fusion --photo-only   # same model, no metadata given
+    python -m src.evaluate --compare          # table of all evaluated models
 
 The test set is used **only here**, after all tuning on the validation set is
 finished. Every number written to reports/ is computed from real predictions;
@@ -19,6 +21,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from PIL import Image
 from sklearn.metrics import (
     accuracy_score,
     balanced_accuracy_score,
@@ -28,13 +31,15 @@ from sklearn.metrics import (
 )
 
 from src import config
-from src.preprocessing import load_split, make_dataset
+from src import metadata
+from src.inference import needs_metadata, predict_probs
+from src.preprocessing import load_split
 
 
-def predict_split(model, df: pd.DataFrame, batch_size: int = config.BATCH_SIZE) -> np.ndarray:
-    """Return class probabilities ``(n_images, n_classes)`` for a split (no augmentation)."""
-    ds = make_dataset(df, training=False, batch_size=batch_size)
-    return model.predict(ds, verbose=0)
+def predict_split(model, df: pd.DataFrame, meta: np.ndarray | None = None, tta: bool = False) -> np.ndarray:
+    """Return class probabilities ``(n_images, n_classes)`` for a split."""
+    images = np.stack([np.asarray(Image.open(p).convert("RGB"), dtype=np.uint8) for p in df["path"]])
+    return predict_probs(model, images, meta, tta)
 
 
 def compute_metrics(y_true: np.ndarray, y_prob: np.ndarray) -> dict:
@@ -92,18 +97,28 @@ def evaluate(
     splits_dir: Path = config.SPLITS_DIR,
     processed_dir: Path = config.PROCESSED_DIR,
     reports_dir: Path = config.REPORTS_DIR,
+    raw_dir: Path = config.RAW_DIR,
+    photo_only: bool = False,
 ) -> dict:
-    """Evaluate a saved model on a split, write JSON metrics and figures, return the metrics."""
+    """Evaluate a saved model on a split, write JSON metrics and figures, return the metrics.
+
+    ``photo_only=True`` hides the metadata from a photo + metadata model; its
+    files are saved under ``<model>_photo_only``.
+    """
     import keras
 
     model_path = models_dir / f"{model_name}.keras"
     if not model_path.exists():
         raise FileNotFoundError(f"{model_path} not found. Train it first: python -m src.train --model {model_name}")
-    model = keras.models.load_model(model_path)
+    model = keras.models.load_model(model_path, compile=False)
     df = load_split(split, splits_dir, processed_dir)
-    y_prob = predict_split(model, df)
+    use_meta = needs_metadata(model) and not photo_only
+    tta = model_name in config.TTA_MODELS
+    y_prob = predict_split(model, df, metadata.attach(df, raw_dir) if use_meta else None, tta)
+    if photo_only:
+        model_name = f"{model_name}_photo_only"
     metrics = compute_metrics(df["label"].to_numpy(), y_prob)
-    metrics.update({"model": model_name, "split": split})
+    metrics.update({"model": model_name, "split": split, "metadata_used": use_meta, "test_time_augmentation": tta})
 
     (reports_dir / "metrics").mkdir(parents=True, exist_ok=True)
     with open(reports_dir / "metrics" / f"{model_name}_{split}_metrics.json", "w") as f:
@@ -124,7 +139,12 @@ def evaluate(
     return metrics
 
 
-def compare(model_names=("custom_cnn", "mobilenetv2"), split: str = "test",
+COMPARED = ("custom_cnn", "mobilenetv2", "mobilenetv2_fusion_photo_only", "mobilenetv2_fusion",
+            "efficientnetb0_fusion_photo_only", "efficientnetb0_fusion",
+            "fusion_ensemble_photo_only", "fusion_ensemble")
+
+
+def compare(model_names=COMPARED, split: str = "test",
             reports_dir: Path = config.REPORTS_DIR) -> pd.DataFrame:
     """Build a comparison table from the saved metric files (missing models are skipped)."""
     rows = []
@@ -147,14 +167,15 @@ def compare(model_names=("custom_cnn", "mobilenetv2"), split: str = "test",
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Evaluate skin lesion classifiers")
-    parser.add_argument("--model", choices=["custom_cnn", "mobilenetv2"])
+    parser.add_argument("--model", choices=list(config.MODEL_FILES))
     parser.add_argument("--split", default="test", choices=["val", "test"])
     parser.add_argument("--compare", action="store_true", help="compare all evaluated models")
+    parser.add_argument("--photo-only", action="store_true", help="hide the metadata from the model")
     args = parser.parse_args(argv)
     if args.compare:
         compare(split=args.split)
     elif args.model:
-        evaluate(args.model, split=args.split)
+        evaluate(args.model, split=args.split, photo_only=args.photo_only)
     else:
         parser.error("give --model or --compare")
 

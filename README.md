@@ -29,13 +29,16 @@ Why this dataset, and how it compares with HAM10000 and ISIC: [`docs/phase1_spec
 │   ├── download.py          # PAD-UFES-20 download from Mendeley (SHA-256 checked)
 │   ├── preprocessing.py     # verification, resizing, patient-level split, tf.data, augmentation
 │   ├── model.py             # custom CNN and MobileNetV2 builders
-│   ├── train.py             # training script
+│   ├── train.py             # training script (photo-only baselines)
+│   ├── metadata.py          # patient information as model input
+│   ├── milk10k.py           # extra clinical photos, pretraining only
+│   ├── train_fusion.py      # photo + patient information models
 │   ├── evaluate.py          # test metrics, confusion matrices, model comparison
 │   └── inference.py         # upload validation + Predictor (used by the app)
 ├── models/                  # custom_cnn.keras, mobilenetv2.keras, class_labels.json
 ├── app/app.py               # Streamlit interface
 ├── reports/figures/  reports/metrics/
-├── docs/phase1_specifications.md
+├── docs/phase1_specifications.md  docs/improving_accuracy.md
 ├── tests/test_pipeline.py   # end-to-end smoke test on synthetic images
 ├── requirements.txt
 └── README.md
@@ -84,6 +87,11 @@ Compares your files with the published counts, writes 224x224 images to `dataset
 ```bash
 python -m src.train --model custom_cnn
 python -m src.train --model mobilenetv2
+
+# improved models: photo + patient information (best results)
+python -m src.train_fusion --backbone mobilenetv2
+python -m src.train_fusion --backbone efficientnetb0
+python -m src.train_fusion --ensemble
 ```
 
 **4. Evaluate on the test set and compare.**
@@ -91,6 +99,7 @@ python -m src.train --model mobilenetv2
 ```bash
 python -m src.evaluate --model custom_cnn
 python -m src.evaluate --model mobilenetv2
+python -m src.evaluate --model fusion_ensemble
 python -m src.evaluate --compare
 ```
 
@@ -112,11 +121,11 @@ The dataset is about 3.6 GB to download, so training can run entirely on a free 
 
 1. Open [`notebooks/05_colab_training.ipynb`](notebooks/05_colab_training.ipynb) in Colab: *File > Open notebook > GitHub*, paste this repository's URL and pick the notebook (or use the badge at the top of the notebook). `REPO_BRANCH` in the first code cell is `main`.
 2. *Runtime > Change runtime type > T4 GPU*, then *Runtime > Run all*.
-3. The notebook downloads PAD-UFES-20 from Mendeley Data (SHA-256 checked), verifies the counts against the paper, builds the patient-level split, trains the custom CNN and MobileNetV2, evaluates both on the test set and checks that the app's inference gives the same probabilities as the evaluation.
-4. At the end your browser downloads `skinlesion_trained_models.zip`. Extract it **at the project root** on the laptop: it fills `models/` (both `.keras` files, `class_labels.json`, `training_environment.json`), `reports/metrics/`, `reports/figures/` and `dataset/splits/`.
+3. The notebook downloads PAD-UFES-20 from Mendeley Data (SHA-256 checked), verifies the counts against the paper, loads the committed patient-level split, trains the baselines and the improved models, evaluates all of them on the test set and checks that the app's inference gives the same probabilities as the evaluation.
+4. At the end your browser downloads `skinlesion_trained_models.zip`. Extract it **at the project root** on the laptop: it fills `models/` (the `.keras` files, `class_labels.json`, `training_environment.json`), `reports/metrics/`, `reports/figures/` and `dataset/splits/`.
 5. Run the app as usual (`streamlit run app/app.py`, or the Docker command). Commit `dataset/splits/` so everyone uses the same split.
 
-**Google Drive cache (on by default).** The first run asks for access to your Google Drive, downloads the dataset once, and saves the 224x224 images and `metadata.csv` to `MyDrive/SkinLesionAI/pad_ufes20_processed_224.zip` (about 0.3 GB). Every later session restores that file in seconds and skips the 3.6 GB download; verification and the patient-level split are still recomputed each run. The results zip is copied to the same folder. If Drive access is refused, the notebook simply downloads from Mendeley. Set `USE_DRIVE = False` to never use Drive, or delete the cache file to force a fresh download.
+**Google Drive cache (on by default).** The first run asks for access to your Google Drive, downloads the dataset once, and saves the 224x224 images and `metadata.csv` to `MyDrive/SkinLesionAI/pad_ufes20_processed_224.zip` (about 0.3 GB). Every later session restores that file in seconds and skips the 3.6 GB download; verification is still recomputed each run, and the committed patient-level split is reused. The results zip is copied to the same folder. If Drive access is refused, the notebook simply downloads from Mendeley. Set `USE_DRIVE = False` to never use Drive, or delete the cache file to force a fresh download.
 
 Other option: `QUICK_TEST = True` trains 2 epochs per stage only, to check that everything works (those models are not results).
 
@@ -137,17 +146,26 @@ The other notebooks (01 to 04) also run on Colab: their first cell clones the re
 
 ## Results
 
-No results yet: models have not been trained on the real dataset. This section will be filled with the numbers produced by `src/evaluate.py`, never typed by hand.
+Test set of 358 images, no patient shared with training:
+
+| Model | Accuracy | Macro F1 | MEL recall | SCC recall |
+|---|---|---|---|---|
+| Custom CNN, photo only (Colab, 22 Dec 2026) | 0.534 | 0.385 | 1/7 | 0/35 |
+| MobileNetV2, photo only (Colab, 22 Dec 2026) | 0.665 | 0.583 | 3/7 | 9/35 |
+| **Ensemble, photo + patient information** (30 Dec 2026) | **0.793** | **0.690** | 3/7 | 13/35 |
+| Same ensemble, photo only | 0.735 | 0.640 | 3/7 | 12/35 |
+
+The 95% interval of the best accuracy is 74% to 84%. Melanoma and SCC recall remain low, so the model must not be used to rule out cancer. Details, ablations and a data leak found in the metadata: [`docs/improving_accuracy.md`](docs/improving_accuracy.md).
 
 ## Project status
 
 | Phase | Content | Status |
 |---|---|---|
 | 1 | Specifications, dataset comparison, architecture | Done |
-| 2 | Download, verification, EDA, preprocessing, split | Code ready, data to download |
-| 3 | Custom CNN | Code ready, to train |
-| 4 | MobileNetV2 and comparison | Code ready, to train |
-| 5 | Streamlit app | Code ready, needs a trained model |
+| 2 | Download, verification, EDA, preprocessing, split | Done |
+| 3 | Custom CNN | Trained |
+| 4 | MobileNetV2 and comparison | Trained, then improved with patient information and extra data |
+| 5 | Streamlit app | Done |
 | 6 | Academic report and defence presentation | After results |
 
 ## Limitations

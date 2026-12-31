@@ -114,10 +114,36 @@ REDUCE_LR_PATIENCE = 5
 # classes but much more gently.
 CLASS_WEIGHT_POWER = 0.5
 
-MODEL_FILES = {
-    "custom_cnn": MODELS_DIR / "custom_cnn.keras",
-    "mobilenetv2": MODELS_DIR / "mobilenetv2.keras",
+# Photo + patient metadata models (src/train_fusion.py)
+FUSION = {
+    "pretrain_head_epochs": 2,      # stage 0 (MILK10k), head only
+    "pretrain_epochs": 12,          # stage 0 (MILK10k), top of the backbone
+    "head_epochs": 10,              # stage 1: frozen backbone, new head
+    "head_learning_rate": 1e-3,
+    "finetune_epochs": 30,          # stage 2: unfreeze the top of the backbone
+    "finetune_learning_rate": 5e-5,
+    "early_stopping_patience": 10,
+    "dropout": 0.4,
+    "metadata_dropout": 0.3,        # share of training rows shown without metadata
+    "focal_gamma": 2.0,
+    # Stronger than CLASS_WEIGHT_POWER. In 5-fold cross-validation on train + val
+    # this gave the best macro F1 and three times the SCC recall of no weighting,
+    # for about 2 points of accuracy (docs/improving_accuracy.md).
+    "class_weight_power": 0.75,
 }
+# Backbone layers before this index stay frozen (about the first two thirds).
+FINETUNE_FROM = {"mobilenetv2": 100, "efficientnetb0": 160}
+
+MODEL_FILES = {
+    "fusion_ensemble": MODELS_DIR / "fusion_ensemble.keras",
+    "mobilenetv2_fusion": MODELS_DIR / "mobilenetv2_fusion.keras",
+    "efficientnetb0_fusion": MODELS_DIR / "efficientnetb0_fusion.keras",
+    "mobilenetv2": MODELS_DIR / "mobilenetv2.keras",
+    "custom_cnn": MODELS_DIR / "custom_cnn.keras",
+}
+# Models whose prediction is averaged over the 8 flips/rotations of the photo
+# (test-time augmentation), in the evaluation and in the app alike.
+TTA_MODELS = {"fusion_ensemble", "mobilenetv2_fusion", "efficientnetb0_fusion"}
 
 
 def set_seed(seed: int = SEED) -> None:
